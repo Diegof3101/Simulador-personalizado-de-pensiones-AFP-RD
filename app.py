@@ -353,7 +353,17 @@ with st.sidebar:
             "Solo para quien ya tiene el detalle de lo que cotizó **mes a mes** (por ejemplo, un reporte de la "
             "TSS o de su AFP). La mayoría de las personas no lo necesita: con la edad en que empezaste a cotizar "
             "y tu saldo actual alcanza. Si lo subes, la app usa tus salarios reales en lugar de reconstruirlos. "
-            "La plantilla para llenarlo se descarga en la sección \"Tu historial de cotizaciones\", más abajo.")
+            "Puedes descargar la plantilla aquí abajo, llenarla y subirla.")
+        plantilla_hist = pd.DataFrame({
+            "edad_meses": np.arange(18 * 12, edad_meses_actual + 1, dtype=int),
+            "salario_cotizable": np.zeros(max(0, edad_meses_actual - 18 * 12 + 1), dtype=int),
+        })
+        st.download_button(
+            "Descargar plantilla CSV",
+            plantilla_hist.to_csv(index=False).encode("utf-8"),
+            file_name="plantilla_historial_cotizaciones.csv",
+            mime="text/csv"
+        )
         archivo_historial = st.file_uploader(
             "Archivo CSV con tu historial",
             type=["csv"],
@@ -623,7 +633,6 @@ real_equiv = (1 + nominal) / (1 + inflacion) - 1
 
 # ---------------------------------------------------------------- assumptions summary
 st.subheader("Lo que estás asumiendo")
-st.caption(f"Inflación histórica disponible en la app: {min(infl_hist)}–{max(infl_hist)} (si los archivos contienen todos esos años).")
 a2, a3 = st.columns(2)
 a2.metric("Rentabilidad esperada del fondo", f"{nominal:.2%} nominal", f"≈ {real_equiv:.1%} real", delta_color="off")
 a3.metric("Inflación anual esperada", f"{inflacion:.2%}")
@@ -668,8 +677,8 @@ if edad_ini < edad:
             "Si conoces tu saldo, ponlo para más exactitud.")
 
 # ---------------------------------------------------------------- contribution history
-with st.expander("Opcional: tu historial de cotizaciones mes a mes", expanded=historial_real is not None):
-    if historial_real is not None:
+if historial_real is not None:
+    with st.expander("Tu historial de cotizaciones mes a mes", expanded=True):
         hist_vista = historial_real.copy()
         hist_vista["edad"] = hist_vista["edad_meses"] / 12
         hist_vista["salario_en_pesos_de_hoy"] = [
@@ -704,18 +713,6 @@ with st.expander("Opcional: tu historial de cotizaciones mes a mes", expanded=hi
             st.info("Como introdujiste tu saldo actual, la proyección de pensión parte de ese saldo. El historial se muestra para consulta y no se vuelve a sumar, para evitar duplicar aportes.")
         else:
             st.info("La proyección utiliza los salarios mensuales de este archivo para reconstruir las cotizaciones pasadas. Los rendimientos de esos meses siguen siendo simulados porque el archivo contiene salarios, no rendimientos mensuales reales.")
-    else:
-        st.info("Puedes cargar tu historial mensual en CSV para ver tus cotizaciones por año y, si no introduces el saldo actual de tu AFP, utilizar esos salarios en la reconstrucción de los aportes pasados. El archivo debe contener una fila por cada mes, incluso los meses sin cotizar (salario_cotizable = 0).")
-        plantilla_hist = pd.DataFrame({
-            "edad_meses": np.arange(18 * 12, edad_meses_actual + 1, dtype=int),
-            "salario_cotizable": np.zeros(max(0, edad_meses_actual - 18 * 12 + 1), dtype=int),
-        })
-        st.download_button(
-            "Descargar plantilla de historial CSV",
-            plantilla_hist.to_csv(index=False).encode("utf-8"),
-            file_name="plantilla_historial_cotizaciones.csv",
-            mime="text/csv"
-        )
 
 # ---------------------------------------------------------------- results
 st.subheader(f"Resultado a los {edad_retiro} años ({meses_simulados:,} meses proyectados de acumulación)")
@@ -841,7 +838,7 @@ st.caption(
 
 cap1, cap2 = st.columns(2)
 cap1.metric("Aportes modelados acumulados", rd(aporte_total_p50), help="Suma de aportes obligatorios y voluntarios que el modelo acredita durante el período simulado. No incluye el saldo inicial.")
-cap2.metric("Crecimiento neto estimado del saldo", rd(ganancia_neta_modelada), help="Diferencia entre el saldo final mediano y el saldo inicial más los aportes modelados. Puede variar por rentabilidad, inflación y comisiones.")
+cap2.metric("Intereses que generan tus aportes", rd(ganancia_neta_modelada), help="Son los intereses (rendimientos) que genera tu dinero por estar invertido en el fondo, sin contar lo que tú pones. Ya está descontado lo que cobra la AFP y el efecto de la inflación, así que se expresa en pesos de hoy. Ejemplo: si en total aportas RD\\$2 millones y tu saldo final es de RD\\$5 millones, los intereses generados son RD\\$3 millones. Es el resultado de un escenario típico (la mediana).")
 st.caption("Si ingresaste tu saldo actual, los aportes modelados corresponden únicamente al período futuro desde hoy. Si no lo ingresaste, incluyen la reconstrucción desde el inicio declarado o desde el primer mes del archivo cargado.")
 
 g1, g2 = st.columns(2)
