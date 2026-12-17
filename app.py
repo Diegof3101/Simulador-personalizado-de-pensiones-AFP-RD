@@ -292,7 +292,27 @@ def marcar_tocado(clave):
 
 # ---------------------------------------------------------------- page
 st.set_page_config(page_title="Simulador de pensiones AFP (RD)", page_icon="📈", layout="wide")
-st.title("📈 Simulador de pensiones AFP en República Dominicana")
+st.markdown(
+    """
+<style>
+.block-container {max-width: 1180px; padding-top: 2.2rem;}
+h1 {font-size: 2rem !important; font-weight: 700 !important; letter-spacing: -0.01em;}
+h2, h3 {font-weight: 650 !important; letter-spacing: -0.005em;}
+[data-testid="stMetric"] {
+    background: #F3F7F6; border: 1px solid #E1EAE8; border-radius: 12px; padding: 12px 14px;
+}
+[data-testid="stMetricValue"] {font-weight: 650; color: #134E4A;}
+[data-testid="stMetricLabel"] {color: #4B5563;}
+[data-testid="stMetricLabel"] * {white-space: normal !important; overflow: visible !important; text-overflow: clip !important;}
+[data-testid="stExpander"] {border: 1px solid #E1EAE8; border-radius: 12px;}
+[data-testid="stDataFrame"] {border-radius: 10px;}
+[data-testid="stSidebar"] {border-right: 1px solid #E1EAE8;}
+footer {visibility: hidden;}
+</style>
+    """,
+    unsafe_allow_html=True,
+)
+st.title("Simulador de pensiones AFP · República Dominicana")
 st.caption(
     "Proyección personalizada del saldo y la pensión estimada según tu edad, historial salarial por etapas, "
     "aportes y supuestos de rentabilidad. Es un ejercicio educativo, no una cotización oficial de AFP."
@@ -723,7 +743,7 @@ c1.metric(
          "de los futuros cobras más que esto y en la otra mitad cobras menos. Es una pensión "
          "'típica', no la mejor ni la peor.")
 c2.metric(
-    "Tasa de reemplazo (mediana)", f"{np.median(tasa):.1%}",
+    "Tasa de reemplazo", f"{np.median(tasa):.1%}",
     help="Qué parte de tu último salario cubre tu pensión. Si es 40%, por cada RD\\$100 que ganabas "
          "trabajando cobras RD\\$40 de pensión.")
 c3.metric(
