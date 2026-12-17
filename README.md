@@ -4,7 +4,7 @@ Aplicación interactiva desarrollada con Streamlit para que una persona pueda es
 
 El objetivo principal es educativo: ayudar especialmente a los trabajadores jóvenes a visualizar desde temprano cómo sus decisiones laborales y de ahorro pueden cambiar su pensión futura. La aplicación busca explicar el resultado, no limitarse a mostrar una cifra.
 
-**Aplicación en vivo:** [simulador-de-pensiones-afp-rd.streamlit.app](https://simulador-de-pensiones-afp-rd.streamlit.app/)
+**Aplicación en vivo:** https://simulador-personalizado-de-pensiones-afp-rd.streamlit.app/
 
 > **Importante:** los resultados son estimaciones estadísticas y actuariales para planificación. No son una cotización oficial de una AFP, una garantía de rentabilidad ni una promesa de pensión. Para decisiones o trámites, deben verificarse los datos y requisitos con la AFP y la SIPEN.
 
