@@ -856,6 +856,73 @@ st.caption(
     "compara siempre los valores en pesos de hoy."
 )
 
+# ---------------------------------------------------------------- cost of living gap
+st.subheader("¿Te alcanzaría para el nivel de vida que quieres?")
+st.caption(
+    "Escribe cuánto dinero quisieras tener cada mes cuando te retires, en pesos de hoy "
+    "(por ejemplo, lo que gastas ahora o lo que te gustaría gastar). La aplicación compara ese monto con tu pensión estimada."
+)
+costo_vida = st.number_input(
+    "Costo de vida mensual que quieres tener al retirarte (RD$ de hoy)",
+    min_value=0, max_value=5_000_000, value=None, step=5_000,
+    key="costo_vida_deseado", placeholder="Ej.: 60,000",
+    help="Usa pesos de hoy, no pesos del futuro: la aplicación ya descuenta la inflación para que la comparación sea justa. "
+         "Piensa en todo lo que necesitarías cada mes: vivienda, comida, transporte, salud y ocio."
+)
+if costo_vida:
+    meta_mensual = float(costo_vida)
+    pen_p10, pen_p50_cv, pen_p90 = np.percentile(pension, [10, 50, 90])
+    brecha = meta_mensual - float(pen_p50_cv)
+    prob_cubrir = float((pension >= meta_mensual).mean())
+    cobertura = float(pen_p50_cv) / meta_mensual
+    cv1, cv2 = st.columns(2)
+    cv1.metric("Lo que quieres gastar al mes", rd(meta_mensual))
+    cv2.metric("Tu pensión estimada (mediana)", rd(pen_p50_cv))
+    cv3, cv4 = st.columns(2)
+    if brecha > 0:
+        cv3.metric("Lo que te faltaría al mes", rd(brecha))
+    else:
+        cv3.metric("Lo que te sobraría al mes", rd(-brecha))
+    cv4.metric(
+        "Probabilidad de cubrirlo", f"{prob_cubrir:.1%}",
+        help="De los 10,000 futuros simulados, en qué porcentaje tu pensión es igual o mayor a lo que quieres gastar."
+    )
+    if brecha > 0:
+        factor_cv = factor_actuarial_retiro_programado(int(edad_retiro) * 12, sexo)
+        capital_extra = brecha * factor_cv
+        st.warning(
+            f"Tu pensión estimada cubriría el **{cobertura:.0%}** de lo que quieres gastar. "
+            f"Te faltarían unos **{rd(brecha)} al mes** (en pesos de hoy). "
+            f"Para cubrir esa diferencia solo con tu cuenta individual necesitarías acumular unos "
+            f"**{rd(capital_extra)} adicionales** (en pesos de hoy) al momento del retiro."
+        )
+        st.caption(
+            "Algunas formas de acercarte: retirarte más tarde, aumentar tu aporte voluntario o reducir los períodos "
+            "sin cotizar (puedes probarlo en el panel izquierdo), o complementar tu pensión con ahorro o inversión propios."
+        )
+    else:
+        st.success(
+            f"Con los supuestos actuales, tu pensión estimada cubriría el **{cobertura:.0%}** de lo que quieres gastar "
+            f"y te sobrarían unos **{rd(-brecha)} al mes** (en pesos de hoy). "
+            "Recuerda que es el escenario central: revisa también el conservador."
+        )
+    fig, ax = plt.subplots(figsize=(8, 3.2))
+    etiquetas = ["Conservador (P10)", "Central (P50)", "Favorable (P90)"]
+    valores = [pen_p10, pen_p50_cv, pen_p90]
+    ax.bar(etiquetas, valores, color=[VERDE, VERDE_OSCURO, VERDE], alpha=0.85, width=0.5)
+    ax.axhline(meta_mensual, color="#F59E0B", lw=2, ls="--", label="Lo que quieres gastar")
+    ax.set_ylabel("RD$ al mes (de hoy)")
+    ax.set_title("Tu pensión frente al nivel de vida que quieres")
+    ax.set_ylim(0, max(valores + [meta_mensual]) * 1.3)
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    ax.legend(loc="upper left")
+    fig.tight_layout()
+    st.pyplot(fig)
+    plt.close(fig)
+    st.caption(
+        "Es una estimación educativa con los supuestos que elegiste: no garantiza un resultado ni es una recomendación financiera."
+    )
+
 cap1, cap2 = st.columns(2)
 cap1.metric("Aportes modelados acumulados", rd(aporte_total_p50), help="Suma de aportes obligatorios y voluntarios que el modelo acredita durante el período simulado. No incluye el saldo inicial.")
 cap2.metric("Intereses que generan tus aportes", rd(ganancia_neta_modelada), help="Son los intereses (rendimientos) que genera tu dinero por estar invertido en el fondo, sin contar lo que tú pones. Ya está descontado lo que cobra la AFP y el efecto de la inflación, así que se expresa en pesos de hoy. Ejemplo: si en total aportas RD\\$2 millones y tu saldo final es de RD\\$5 millones, los intereses generados son RD\\$3 millones. Es el resultado de un escenario típico (la mediana).")
