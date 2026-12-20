@@ -906,19 +906,45 @@ if costo_vida:
             f"y te sobrarían unos **{rd(-brecha)} al mes** (en pesos de hoy). "
             "Recuerda que es el escenario central: revisa también el conservador."
         )
-    fig, ax = plt.subplots(figsize=(8, 3.2))
-    etiquetas = ["Conservador (P10)", "Central (P50)", "Favorable (P90)"]
-    valores = [pen_p10, pen_p50_cv, pen_p90]
-    ax.bar(etiquetas, valores, color=[VERDE, VERDE_OSCURO, VERDE], alpha=0.85, width=0.5)
-    ax.axhline(meta_mensual, color="#F59E0B", lw=2, ls="--", label="Lo que quieres gastar")
+    fig, ax = plt.subplots(figsize=(8, 4))
+    etiquetas = ["Escenario\nconservador", "Escenario\ncentral", "Escenario\nfavorable"]
+    valores = [float(pen_p10), float(pen_p50_cv), float(pen_p90)]
+    tope_y = max(valores + [meta_mensual]) * 1.3
+    for i, v in enumerate(valores):
+        alcanza = v >= meta_mensual
+        ax.bar(i, v, color=VERDE if alcanza else "#5B9A94", width=0.72, zorder=3)
+        # monto y porcentaje de la meta sobre la barra
+        # evita que la línea de la meta cruce el texto de la barra
+        y_txt = next((c for c in (v / 2, v * 0.25, v * 0.75, v * 0.12)
+                      if abs(c - meta_mensual) >= tope_y * 0.09), v / 2)
+        ax.text(i, y_txt, f"RD$ {v:,.0f}\n{v / meta_mensual:.0%} de tu meta",
+                ha="center", va="center", color="white", fontsize=9.5, fontweight="bold", zorder=4)
+        if not alcanza:
+            ax.bar(i, meta_mensual - v, bottom=v, width=0.72, color="#FEF3C7",
+                   edgecolor="#F59E0B", hatch="//", linewidth=0.8, zorder=2)
+            falta = meta_mensual - v
+            if falta > tope_y * 0.12:
+                ax.text(i, v + falta / 2, f"Faltan RD$ {falta:,.0f}", ha="center", va="center",
+                        color="#92400E", fontsize=9, fontweight="bold", zorder=4)
+    ax.axhline(meta_mensual, color="#F59E0B", lw=2, ls="--", zorder=5,
+               label=f"Tu meta: RD$ {meta_mensual:,.0f} al mes")
+    ax.legend(loc="upper left", fontsize=10)
+    ax.set_xticks(range(3))
+    ax.set_xticklabels(etiquetas)
+    ax.set_xlim(-0.6, 2.6)
+    ax.set_ylim(0, tope_y)
     ax.set_ylabel("RD$ al mes (de hoy)")
-    ax.set_title("Tu pensión frente al nivel de vida que quieres")
-    ax.set_ylim(0, max(valores + [meta_mensual]) * 1.3)
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:,.0f}"))
-    ax.legend(loc="upper left")
+    ax.set_title("Tu pensión frente a lo que quieres gastar")
+    ax.grid(axis="x", visible=False)
     fig.tight_layout()
     st.pyplot(fig)
     plt.close(fig)
+    st.caption(
+        "**Cómo leerlo:** el escenario central es el resultado del medio. El conservador es un resultado malo pero posible "
+        "(solo 1 de cada 10 futuros simulados sale peor) y el favorable es uno bueno (solo 1 de cada 10 sale mejor). "
+        "La zona rayada es lo que faltaría para llegar a tu meta."
+    )
     st.caption(
         "Es una estimación educativa con los supuestos que elegiste: no garantiza un resultado ni es una recomendación financiera."
     )
